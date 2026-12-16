@@ -33,6 +33,21 @@ Add-Type -AssemblyName System.Drawing
 [WinShot]::SetProcessDPIAware() | Out-Null
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
+function FocusApp([IntPtr]$h) {
+  $fgThread = [WinShot]::GetWindowThreadProcessId([WinShot]::GetForegroundWindow(), [ref]0)
+  $curThread = [WinShot]::GetCurrentThreadId()
+  [WinShot]::AttachThreadInput($curThread, $fgThread, $true) | Out-Null
+  [WinShot]::ShowWindow($h, 6) | Out-Null; Start-Sleep -Milliseconds 200
+  [WinShot]::ShowWindow($h, 9) | Out-Null
+  [WinShot]::BringWindowToTop($h) | Out-Null
+  [WinShot]::SetWindowPos($h, [IntPtr](-1), 20, 20, 1600, 1000, 0x0004) | Out-Null
+  [WinShot]::SetWindowPos($h, [IntPtr](-2), 20, 20, 1600, 1000, 0x0004) | Out-Null
+  [WinShot]::SetForegroundWindow($h) | Out-Null
+  [WinShot]::AttachThreadInput($curThread, $fgThread, $false) | Out-Null
+  [WinShot]::SetWindowPos($h, [IntPtr]0, 20, 20, 1600, 1000, 0x0004) | Out-Null
+  Start-Sleep -Milliseconds 300
+}
+
 function Capture([IntPtr]$h, [string]$path) {
   [WinShot+RECT]$r = New-Object WinShot+RECT
   [WinShot]::GetWindowRect($h, [ref]$r) | Out-Null
@@ -69,15 +84,7 @@ $h = $p.MainWindowHandle
 if ($h -eq 0) { throw "app window not found" }
 
 # Bring to foreground reliably, then size to 1600x1000 physical (1280x800 logical at 125%).
-$fgThread = [WinShot]::GetWindowThreadProcessId([WinShot]::GetForegroundWindow(), [ref]0)
-$curThread = [WinShot]::GetCurrentThreadId()
-[WinShot]::AttachThreadInput($curThread, $fgThread, $true) | Out-Null
-[WinShot]::ShowWindow($h, 6) | Out-Null; Start-Sleep -Milliseconds 200
-[WinShot]::ShowWindow($h, 9) | Out-Null
-[WinShot]::BringWindowToTop($h) | Out-Null
-[WinShot]::SetForegroundWindow($h) | Out-Null
-[WinShot]::AttachThreadInput($curThread, $fgThread, $false) | Out-Null
-[WinShot]::SetWindowPos($h, [IntPtr]0, 20, 20, 1600, 1000, 0x0004) | Out-Null
+FocusApp $h
 Start-Sleep -Milliseconds 1200
 
 # 1) 磁盘选择与用户使用指引（首页）
@@ -87,13 +94,16 @@ Capture $h (Join-Path $OutDir "01-disk-guide.png")
 #   x=150, y=133 + index*53  (0 空间扫描 .. 5 编译链与驱动 .. 7 操作日志)
 # Toolbar primary button center: (1459, 161)
 # 2) 编译链与驱动：点击侧边栏第 6 项（index=5）再点「开始检测」
+FocusApp $h
 ClickClient $h 150 398
-Start-Sleep -Milliseconds 700
+Start-Sleep -Milliseconds 900
+FocusApp $h
 ClickClient $h 1459 161
 Start-Sleep -Milliseconds 5000
 Capture $h (Join-Path $OutDir "02-toolchains.png")
 
 # 3) 操作日志：点击侧边栏最后一项（index=7）
+FocusApp $h
 ClickClient $h 150 504
 Start-Sleep -Milliseconds 1000
 Capture $h (Join-Path $OutDir "03-operation-log.png")

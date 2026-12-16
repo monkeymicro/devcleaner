@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/engine_service.dart';
+import '../core/path_opener.dart';
 import '../models/module_models.dart';
 import '../models/scan_models.dart';
 import 'module_common.dart';
@@ -123,6 +124,21 @@ class _ToolchainPageState extends State<ToolchainPage> {
       _recommendedBytes = 0;
     });
     _service.start('toolchains', const {});
+  }
+
+  Future<void> _openPath(ToolchainVersion v) async {
+    if (v.openPath.isEmpty) return;
+    final error = await openLocalPath(v.openPath);
+    if (!mounted) return;
+    setState(() {
+      if (error == null) {
+        final isExe = v.openPath.toLowerCase().endsWith('.exe');
+        _notice = isExe ? '已启动：${v.openPath}' : '已在文件管理器中打开：${v.openPath}';
+        _error = null;
+      } else {
+        _error = error;
+      }
+    });
   }
 
   Future<void> _copyCommand(String text, String label) async {
@@ -327,6 +343,39 @@ class _ToolchainPageState extends State<ToolchainPage> {
           if (v.detail.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(v.detail, style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant)),
+          ],
+          if (v.openPath.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Tooltip(
+              message: v.openPath.toLowerCase().endsWith('.exe') ? '点击运行该卸载程序' : '点击在文件管理器中打开该路径',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(4),
+                onTap: () => _openPath(v),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      Icon(Icons.open_in_new, size: 14, color: scheme.primary),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          v.openPath,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontFamily: 'Consolas',
+                            color: scheme.primary,
+                            decoration: TextDecoration.underline,
+                            decorationColor: scheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
           if (v.commandText.isNotEmpty) ...[
             const SizedBox(height: 6),

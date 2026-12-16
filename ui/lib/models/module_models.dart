@@ -152,6 +152,7 @@ class ToolchainVersion {
     required this.commandText,
     required this.guide,
     required this.detail,
+    required this.openPath,
   });
 
   final String version;
@@ -165,6 +166,10 @@ class ToolchainVersion {
   final String guide;
   final String detail;
 
+  /// Existing local exe / directory reported by the engine; may be opened by
+  /// clicking the hyperlink in the UI (empty when nothing exists on disk).
+  final String openPath;
+
   factory ToolchainVersion.fromJson(Map<String, dynamic> json) => ToolchainVersion(
         version: json['version'] as String? ?? '',
         path: json['path'] as String? ?? '',
@@ -176,6 +181,7 @@ class ToolchainVersion {
         commandText: json['command_text'] as String? ?? '',
         guide: json['guide'] as String? ?? '',
         detail: json['detail'] as String? ?? '',
+        openPath: json['open_path'] as String? ?? '',
       );
 }
 

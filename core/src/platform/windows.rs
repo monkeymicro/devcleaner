@@ -399,6 +399,7 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                     command: vec!["pnputil".into(), "/delete-driver".into(), rec.published.clone()],
                     guide: "需要管理员权限：在“以管理员身份运行”的终端执行该命令，或由提权 helper 执行（不加 /force）。".to_string(),
                     detail: format!("原始 INF：{} · 提供商：{} · 类别：{}", rec.original, rec.provider, rec.class),
+                    open_path: String::new(),
                 });
             }
             groups.push(ToolchainGroup {
@@ -424,6 +425,17 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
             }
         }
     }
+    // The Visual Studio Installer executable lives in the shared Installer
+    // directory on current Visual Studio releases (not under Common7\IDE).
+    let vs_installer_exe = [
+        env_path("ProgramFiles(x86)").map(|p| p.join("Microsoft Visual Studio").join("Installer").join("vs_installer.exe")),
+        env_path("ProgramFiles").map(|p| p.join("Microsoft Visual Studio").join("Installer").join("vs_installer.exe")),
+        vs_installs.first().map(|i| i.join("Common7").join("IDE").join("vs_installer.exe")),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|p| p.is_file());
+
     let mut msvc_versions = Vec::new();
     for install in &vs_installs {
         let msvc_root = install.join("VC").join("Tools").join("MSVC");
@@ -434,18 +446,22 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
             }
             let ver = entry.file_name().to_string_lossy().to_string();
             let (_, bytes) = measure_dir(&entry.path(), &never);
-            let installer = install.join("Common7").join("IDE").join("vs_installer.exe");
+            let open_path = if let Some(exe) = &vs_installer_exe {
+                exe.to_string_lossy().to_string()
+            } else if install.is_dir() {
+                install.to_string_lossy().to_string()
+            } else {
+                String::new()
+            };
             msvc_versions.push(VersionEntry {
                 version: ver,
                 path: entry.path().to_string_lossy().to_string(),
                 bytes,
                 action_kind: "guide".to_string(),
                 command: Vec::new(),
-                guide: format!(
-                    "不做静默删除：打开 Visual Studio Installer（{}）→ 修改 → 单个组件，取消勾选旧版 MSVC 生成工具。",
-                    installer.to_string_lossy()
-                ),
+                guide: "不做静默删除：点击下方链接打开 Visual Studio Installer（或 Visual Studio 安装目录）→ 修改 → 单个组件，取消勾选旧版 MSVC 生成工具。".to_string(),
                 detail: format!("Visual Studio 安装：{}", install.to_string_lossy()),
+                open_path,
             });
         }
     }
@@ -475,6 +491,7 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                     command: Vec::new(),
                     guide: "不做强制静默删除：在 Visual Studio Installer 的单个组件中移除旧版 Windows SDK，或在“设置 → 应用”中卸载。".to_string(),
                     detail: format!("体积仅统计 Include 目录：{}", entry.path().to_string_lossy()),
+                    open_path: entry.path().to_string_lossy().to_string(),
                 });
             }
             if !versions.is_empty() {
@@ -498,18 +515,39 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                     continue;
                 }
                 let (_, bytes) = measure_dir(&entry.path(), &never);
+                // Some CUDA installers ship uninstall*.exe in the install dir;
+                // otherwise expose the install directory itself.
+                let uninstaller = fs::read_dir(&entry.path()).ok().and_then(|rd| {
+                    rd.flatten().find_map(|e| {
+                        let name = e.file_name().to_string_lossy().to_lowercase();
+                        if name.starts_with("uninstall") && name.ends_with(".exe") && e.path().is_file() {
+                            Some(e.path())
+                        } else {
+                            None
+                        }
+                    })
+                });
+                let open_path = uninstaller
+                    .clone()
+                    .map(|p| p.to_string_lossy().to_string())
+                    .unwrap_or_else(|| entry.path().to_string_lossy().to_string());
+                let guide = if uninstaller.is_some() {
+                    format!("不做强制静默删除：点击下方链接打开 CUDA 卸载程序，或通过 设置 → 应用 卸载 CUDA Toolkit {}。", raw_name)
+                } else {
+                    format!(
+                        "不做强制静默删除：通过 设置 → 应用 卸载 CUDA Toolkit {}；点击下方链接可打开安装目录查看组件。",
+                        raw_name
+                    )
+                };
                 versions.push(VersionEntry {
                     version: ver,
                     path: entry.path().to_string_lossy().to_string(),
                     bytes,
                     action_kind: "guide".to_string(),
                     command: Vec::new(),
-                    guide: format!(
-                        "不做强制静默删除：通过 设置 → 应用 卸载 CUDA Toolkit {}，或运行 {}（若存在）。",
-                        raw_name,
-                        entry.path().join("uninstall.exe").to_string_lossy()
-                    ),
+                    guide,
                     detail: format!("CUDA Toolkit 安装目录：{}", entry.path().to_string_lossy()),
+                    open_path,
                 });
             }
             if !versions.is_empty() {
@@ -531,7 +569,8 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                         continue; // stable / nightly / beta channels are not aged out here
                     }
                     let dir = home.join(".rustup").join("toolchains").join(name);
-                    let (_, bytes) = if dir.exists() { measure_dir(&dir, &never) } else { (0, 0) };
+                    let exists = dir.is_dir();
+                    let (_, bytes) = if exists { measure_dir(&dir, &never) } else { (0, 0) };
                     versions.push(VersionEntry {
                         version: version.to_string(),
                         path: dir.to_string_lossy().to_string(),
@@ -540,6 +579,7 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                         command: vec![rustup.to_string_lossy().to_string(), "toolchain".into(), "uninstall".into(), name.to_string()],
                         guide: "执行 rustup toolchain uninstall 卸载旧版工具链。".to_string(),
                         detail: format!("rustup 工具链：{}", name),
+                        open_path: if exists { dir.to_string_lossy().to_string() } else { String::new() },
                     });
                 }
                 if !versions.is_empty() {

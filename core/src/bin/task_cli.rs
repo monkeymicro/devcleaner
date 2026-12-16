@@ -27,7 +27,7 @@ fn main() {
                 if progress % 5 == 0 || progress <= 2 {
                     println!("progress: {line}");
                 }
-            } else if line.len() > 1200 {
+            } else if line.len() > 1200 && std::env::var_os("DEVCLEANER_FULL").is_none() {
                 let head_end = line.char_indices().map(|(i, _)| i).take_while(|i| *i <= 500).last().unwrap_or(0);
                 let tail_start = line.char_indices().map(|(i, _)| i).rev().take_while(|i| line.len() - *i <= 500).last().unwrap_or(line.len());
                 println!("event(len={}): {} ... {} ", line.len(), &line[..head_end], &line[tail_start..]);

@@ -25,6 +25,9 @@ pub struct VersionEntry {
     pub command: Vec<String>,
     pub guide: String,
     pub detail: String,
+    /// Existing local file or directory that the UI can open directly
+    /// (empty when no such path exists on disk).
+    pub open_path: String,
 }
 
 #[derive(Debug, Clone)]
@@ -123,6 +126,7 @@ fn run_scan(queue: Arc<EventQueue>, cancel: &AtomicBool) {
                 "command_text": command_text,
                 "guide": entry.guide,
                 "detail": entry.detail,
+                "open_path": entry.open_path,
             }));
         }
         json_groups.push(json!({

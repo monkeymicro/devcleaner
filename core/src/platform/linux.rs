@@ -244,6 +244,7 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                 command: Vec::new(),
                 guide: "运行 sudo apt autoremove --purge 清理旧内核与孤立驱动模块（需要管理员权限）。".to_string(),
                 detail: format!("内核包：{}（当前运行 {}）", pkg, running),
+                open_path: if modules.is_dir() { modules.to_string_lossy().to_string() } else { String::new() },
             });
         }
         if !versions.is_empty() {
@@ -270,6 +271,7 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                 command: Vec::new(),
                 guide: format!("不做静默删除：运行 sudo /usr/local/{}/bin/cuda-uninstaller 或使用 apt remove 卸载对应 CUDA 包。", name),
                 detail: format!("CUDA 安装目录：{}", path.to_string_lossy()),
+                open_path: path.to_string_lossy().to_string(),
             });
         }
         if !versions.is_empty() {
@@ -297,6 +299,7 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                     command: Vec::new(),
                     guide: format!("运行 sudo apt remove {} 卸载该版本（需要管理员权限）。", name),
                     detail: format!("{} 可执行文件：{}", label, entry.path().to_string_lossy()),
+                    open_path: String::new(),
                 });
             }
             if !versions.is_empty() {
@@ -318,7 +321,8 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                     continue;
                 }
                 let dir = home.join(".rustup").join("toolchains").join(name);
-                let (_, bytes) = if dir.exists() { measure_dir(&dir, &never) } else { (0, 0) };
+                let exists = dir.is_dir();
+                let (_, bytes) = if exists { measure_dir(&dir, &never) } else { (0, 0) };
                 versions.push(VersionEntry {
                     version: version.to_string(),
                     path: dir.to_string_lossy().to_string(),
@@ -327,6 +331,7 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
                     command: vec![rustup.to_string_lossy().to_string(), "toolchain".into(), "uninstall".into(), name.to_string()],
                     guide: "执行 rustup toolchain uninstall 卸载旧版工具链。".to_string(),
                     detail: format!("rustup 工具链：{}", name),
+                    open_path: if exists { dir.to_string_lossy().to_string() } else { String::new() },
                 });
             }
             if !versions.is_empty() {
