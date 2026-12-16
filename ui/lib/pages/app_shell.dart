@@ -28,6 +28,16 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _selected = 0;
 
+  /// Pages stay mounted in an IndexedStack so switching modules never drops
+  /// in-flight scans, progress, or results.
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = _entries.map((e) => e.builder!(context)).toList(growable: false);
+  }
+
   static final List<_ModuleEntry> _entries = [
     const _ModuleEntry('空间扫描', '目录占用分析', Icons.account_tree_outlined, builder: _buildScan),
     const _ModuleEntry(
@@ -238,7 +248,12 @@ class _AppShellState extends State<AppShell> {
                     ],
                   ),
                 ),
-                Expanded(child: entry.builder!(context)),
+                Expanded(
+                  child: IndexedStack(
+                    index: _selected,
+                    children: _pages,
+                  ),
+                ),
               ],
             ),
           ),
