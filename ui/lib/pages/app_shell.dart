@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'coming_soon_page.dart';
 import 'dev_cache_page.dart';
+import 'disk_guide_page.dart';
 import 'duplicates_page.dart';
 import 'installer_page.dart';
 import 'module_common.dart';
 import 'operation_log_page.dart';
 import 'orphans_page.dart';
-import 'scan_page.dart';
 import 'toolchain_page.dart';
 
 class _ModuleEntry {
@@ -39,7 +39,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   static final List<_ModuleEntry> _entries = [
-    const _ModuleEntry('空间扫描', '目录占用分析', Icons.account_tree_outlined, builder: _buildScan),
+    const _ModuleEntry('磁盘选择', '磁盘容量与用户使用指引', Icons.computer_outlined, builder: _buildDiskGuide),
     const _ModuleEntry(
       '开发包缓存',
       'uv / pip / conda / npm / cargo / HF / Ollama',
@@ -84,7 +84,7 @@ class _AppShellState extends State<AppShell> {
     ),
   ];
 
-  static Widget _buildScan(BuildContext context) => const ScanPage();
+  static Widget _buildDiskGuide(BuildContext context) => const DiskGuidePage();
   static Widget _buildDevCache(BuildContext context) => const DevCachePage();
   static Widget _buildInstallers(BuildContext context) => const InstallerPage();
   static Widget _buildDuplicates(BuildContext context) => const DuplicatesPage();

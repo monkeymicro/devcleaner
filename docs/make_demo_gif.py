@@ -51,7 +51,7 @@ def base_frame() -> Image.Image:
     d.text((24, 22), "D", fill=(255, 255, 255), font=font(16, True))
     d.text((54, 18), "DevCleaner", fill=TEXT, font=font(14, True))
     d.text((54, 36), "开发者磁盘清理", fill=MUTED, font=font(9))
-    items = ["空间扫描", "开发包缓存", "历史安装包", "重复文件", "卸载残留", "编译链与驱动", "操作日志"]
+    items = ["磁盘选择", "开发包缓存", "历史安装包", "重复文件", "卸载残留", "编译链与驱动", "操作日志"]
     for i, item in enumerate(items):
         y = 66 + i * 30
         if i == 1:

@@ -155,6 +155,18 @@ fn poll_inner(engine: *mut DcEngine, task_id: *const c_char, timeout_ms: u64) ->
     .unwrap_or_default()
 }
 
+/// JSON array of mounted drives / filesystems (path, name, label, fs, kind,
+/// total, free). Release the returned string with `dc_free`.
+#[no_mangle]
+pub extern "C" fn dc_list_drives() -> *mut c_char {
+    let text = catch_unwind(|| {
+        let drives = crate::platform::list_drives();
+        serde_json::to_string(&drives).unwrap_or_else(|_| "[]".to_string())
+    })
+    .unwrap_or_else(|_| "[]".to_string());
+    leak_cstring(text)
+}
+
 /// Absolute path of the operations log file (UTF-8). Valid until the next
 /// call on the same thread.
 #[no_mangle]

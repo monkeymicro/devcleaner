@@ -80,8 +80,8 @@ $curThread = [WinShot]::GetCurrentThreadId()
 [WinShot]::SetWindowPos($h, [IntPtr]0, 20, 20, 1600, 1000, 0x0004) | Out-Null
 Start-Sleep -Milliseconds 1200
 
-# 1) 空间扫描首页
-Capture $h (Join-Path $OutDir "01-scan.png")
+# 1) 磁盘选择与用户使用指引（首页）
+Capture $h (Join-Path $OutDir "01-disk-guide.png")
 
 # Sidebar item centers (physical client pixels at 1600x1000 / 125% scaling):
 #   x=150, y=133 + index*53  (0 空间扫描 .. 5 编译链与驱动 .. 7 操作日志)

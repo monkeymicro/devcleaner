@@ -338,6 +338,47 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
     groups
 }
 
+/// Lists real mounted filesystems using `df -B1 -P -T` (virtual/pseudo
+/// filesystems and snap mounts are skipped).
+pub fn list_drives() -> Vec<serde_json::Value> {
+    let mut out = Vec::new();
+    let Ok(text) = crate::exec::run_capture(&["df".into(), "-B1".into(), "-P".into(), "-T".into()], 8_000) else {
+        return out;
+    };
+    const SKIP_FS: &[&str] = &[
+        "tmpfs", "devtmpfs", "squashfs", "overlay", "proc", "sysfs", "devpts", "cgroup", "cgroup2", "autofs",
+        "ramfs", "pstore", "nsfs", "efivarfs", "debugfs", "tracefs", "securityfs", "fusectl", "binfmt_misc",
+        "hugetlbfs", "mqueue", "rpc_pipefs", "selinuxfs", "configfs",
+    ];
+    const SKIP_MOUNT: &[&str] = &["/snap", "/proc", "/sys", "/dev", "/run", "/boot/efi"];
+    for line in text.lines().skip(1) {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        if cols.len() < 7 {
+            continue;
+        }
+        let (fs_type, total_s, _used_s, free_s, mount) = (cols[1], cols[2], cols[3], cols[4], cols[6]);
+        if SKIP_FS.contains(&fs_type) || SKIP_MOUNT.iter().any(|p| mount == *p || mount.starts_with(&format!("{}/", p))) {
+            continue;
+        }
+        let (Ok(total), Ok(free)) = (total_s.parse::<u64>(), free_s.parse::<u64>()) else { continue };
+        if total == 0 {
+            continue;
+        }
+        let name = if mount == "/" { "/".to_string() } else { mount.trim_end_matches('/').rsplit('/').next().unwrap_or(mount).to_string() };
+        let kind = if matches!(fs_type, "nfs" | "nfs4" | "cifs" | "smb3" | "fuse.sshfs") { "network" } else { "fixed" };
+        out.push(serde_json::json!({
+            "path": mount,
+            "name": name,
+            "label": "",
+            "fs": fs_type,
+            "kind": kind,
+            "total": total,
+            "free": free,
+        }));
+    }
+    out
+}
+
 /// Launches the privileged helper via `pkexec`, waits for it and returns the
 /// helper's result JSON text.
 pub fn run_elevated_helper(plan_path: &Path, result_path: &Path, timeout_ms: u64) -> Result<String, String> {

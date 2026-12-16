@@ -26,6 +26,7 @@ typedef _FreeNative = Void Function(Pointer<Utf8>);
 typedef _FreeDart = void Function(Pointer<Utf8>);
 
 typedef _LogPathNative = Pointer<Utf8> Function();
+typedef _ListDrivesNative = Pointer<Utf8> Function();
 
 /// Thin `dart:ffi` bindings over the Rust `devcleaner_core` cdylib.
 class NativeEngine {
@@ -39,7 +40,8 @@ class NativeEngine {
         _running = lib.lookupFunction<_RunningNative, _RunningDart>('dc_engine_running'),
         _poll = lib.lookupFunction<_PollNative, _PollDart>('dc_engine_poll'),
         _free = lib.lookupFunction<_FreeNative, _FreeDart>('dc_free'),
-        _logPath = lib.lookupFunction<_LogPathNative, _LogPathNative>('dc_operation_log_path');
+        _logPath = lib.lookupFunction<_LogPathNative, _LogPathNative>('dc_operation_log_path'),
+        _listDrives = lib.lookupFunction<_ListDrivesNative, _ListDrivesNative>('dc_list_drives');
 
   final _VersionNative _version;
   final _DefaultRootNative _defaultRoot;
@@ -51,6 +53,7 @@ class NativeEngine {
   final _PollDart _poll;
   final _FreeDart _free;
   final _LogPathNative _logPath;
+  final _ListDrivesNative _listDrives;
 
   static NativeEngine? _instance;
 
@@ -112,6 +115,17 @@ class NativeEngine {
   String get defaultScanRoot => _defaultRoot().toDartString();
 
   String get operationLogPath => _logPath().toDartString();
+
+  /// JSON array describing mounted drives / filesystems.
+  String listDrivesJson() {
+    final ptr = _listDrives();
+    if (ptr == nullptr) return '[]';
+    try {
+      return ptr.toDartString();
+    } finally {
+      _free(ptr);
+    }
+  }
 
   Pointer<Void> createEngine() => _create();
 

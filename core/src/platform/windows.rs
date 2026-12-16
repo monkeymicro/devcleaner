@@ -553,6 +553,118 @@ pub fn collect_toolchain_groups() -> Vec<crate::toolchains::ToolchainGroup> {
 }
 
 // ---------------------------------------------------------------------------
+// Disk / drive enumeration
+// ---------------------------------------------------------------------------
+
+#[link(name = "kernel32")]
+extern "system" {
+    fn GetLogicalDriveStringsW(buffer_length: u32, buffer: *mut u16) -> u32;
+    fn GetDriveTypeW(root_path: *const u16) -> u32;
+    fn GetDiskFreeSpaceExW(
+        directory_name: *const u16,
+        free_bytes_available: *mut u64,
+        total_bytes: *mut u64,
+        total_free_bytes: *mut u64,
+    ) -> i32;
+    fn GetVolumeInformationW(
+        root_path: *const u16,
+        volume_name: *mut u16,
+        volume_name_size: u32,
+        serial: *mut u32,
+        max_component_len: *mut u32,
+        fs_flags: *mut u32,
+        fs_name: *mut u16,
+        fs_name_size: u32,
+    ) -> i32;
+}
+
+/// Lists mounted Windows drives (fixed, removable, network; CD-ROM/RAM disks
+/// are skipped) with total/free capacity and volume label.
+pub fn list_drives() -> Vec<serde_json::Value> {
+    let mut out = Vec::new();
+    let needed = unsafe { GetLogicalDriveStringsW(0, std::ptr::null_mut()) };
+    if needed == 0 {
+        return out;
+    }
+    let mut buffer = vec![0u16; needed as usize + 1];
+    let written = unsafe { GetLogicalDriveStringsW(buffer.len() as u32, buffer.as_mut_ptr()) };
+    if written == 0 {
+        return out;
+    }
+    let mut roots: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for &unit in &buffer[..written as usize] {
+        if unit == 254 {
+            break;
+        }
+        if unit == 0 {
+            if !current.is_empty() {
+                roots.push(std::mem::take(&mut current));
+            }
+        } else if let Some(ch) = char::from_u32(unit as u32) {
+            current.push(ch);
+        }
+    }
+
+    for root in roots {
+        let wide: Vec<u16> = root.encode_utf16().chain(std::iter::once(0)).collect();
+        let drive_type = unsafe { GetDriveTypeW(wide.as_ptr()) };
+        let kind = match drive_type {
+            2 => "removable",
+            3 => "fixed",
+            4 => "network",
+            5 | 6 => continue, // CD-ROM / RAM disk
+            _ => "other",
+        };
+        let mut free_to_caller: u64 = 0;
+        let mut total: u64 = 0;
+        let mut total_free: u64 = 0;
+        let ok = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free_to_caller, &mut total, &mut total_free) };
+        if ok == 0 || total == 0 {
+            continue;
+        }
+        let mut label_buf = vec![0u16; 261];
+        let mut fs_buf = vec![0u16; 64];
+        let label_ok = unsafe {
+            GetVolumeInformationW(
+                wide.as_ptr(),
+                label_buf.as_mut_ptr(),
+                label_buf.len() as u32,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                fs_buf.as_mut_ptr(),
+                fs_buf.len() as u32,
+            )
+        };
+        let label = if label_ok != 0 {
+            let end = label_buf.iter().position(|&c| c == 0).unwrap_or(label_buf.len());
+            String::from_utf16_lossy(&label_buf[..end])
+        } else {
+            String::new()
+        };
+        let fs = if label_ok != 0 {
+            let end = fs_buf.iter().position(|&c| c == 0).unwrap_or(fs_buf.len());
+            String::from_utf16_lossy(&fs_buf[..end])
+        } else {
+            String::new()
+        };
+        let name = root.trim_end_matches(['\\', '/']).to_string();
+        out.push(serde_json::json!({
+            "path": root,
+            "name": name,
+            "label": label,
+            "fs": fs,
+            "kind": kind,
+            "total": total,
+            "free": total_free,
+        }));
+    }
+    out.sort_by(|a, b| a["path"].as_str().unwrap_or("").cmp(b["path"].as_str().unwrap_or("")));
+    out
+}
+
+// ---------------------------------------------------------------------------
 // Phase 4: elevated helper launcher
 // ---------------------------------------------------------------------------
 

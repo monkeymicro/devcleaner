@@ -203,6 +203,40 @@ class ToolchainGroupModel {
       );
 }
 
+class DriveInfo {
+  const DriveInfo({
+    required this.path,
+    required this.name,
+    required this.label,
+    required this.fs,
+    required this.kind,
+    required this.total,
+    required this.free,
+  });
+
+  final String path;
+  final String name;
+  final String label;
+  final String fs;
+  final String kind; // fixed | removable | network | other
+  final int total;
+  final int free;
+
+  int get used => total > free ? total - free : 0;
+
+  double get usageRatio => total <= 0 ? 0 : (used / total).clamp(0.0, 1.0);
+
+  factory DriveInfo.fromJson(Map<String, dynamic> json) => DriveInfo(
+        path: json['path'] as String? ?? '',
+        name: json['name'] as String? ?? '',
+        label: json['label'] as String? ?? '',
+        fs: json['fs'] as String? ?? '',
+        kind: json['kind'] as String? ?? 'fixed',
+        total: (json['total'] as num?)?.toInt() ?? 0,
+        free: (json['free'] as num?)?.toInt() ?? 0,
+      );
+}
+
 class OperationLogEntry {
   const OperationLogEntry({
     required this.tsMs,
