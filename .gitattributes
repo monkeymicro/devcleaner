@@ -1,0 +1,8 @@
+# Keep shell scripts LF even on Windows checkouts (required by Linux/Ubuntu CI).
+*.sh text eol=lf
+*.policy text eol=lf
+*.desktop text eol=lf
+*.gif binary
+*.png binary
+*.ico binary
+*.msi binary

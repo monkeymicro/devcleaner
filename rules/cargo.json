@@ -1,0 +1,7 @@
+{
+  "id": "cargo",
+  "name": "Cargo 注册表缓存",
+  "description": "Cargo 下载的 crate 包与 git checkout 缓存",
+  "paths": ["~/.cargo/registry/cache", "~/.cargo/registry/src", "~/.cargo/git/checkouts"],
+  "note": "没有全局清理命令，建议移入回收站（下次构建会重新下载）"
+}

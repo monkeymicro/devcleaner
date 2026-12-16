@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=DevCleaner
+Comment=Developer disk cleanup tool
+Exec=/opt/devcleaner/devcleaner_ui %U
+Icon=devcleaner
+Terminal=false
+Type=Application
+Categories=Utility;Development;
+StartupNotify=true
+StartupWMClass=devcleaner_ui

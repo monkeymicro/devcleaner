@@ -1,0 +1,7 @@
+{
+  "id": "playwright",
+  "name": "Playwright 浏览器缓存",
+  "description": "Playwright 下载的测试浏览器",
+  "paths": ["%LOCALAPPDATA%/ms-playwright", "~/.cache/ms-playwright"],
+  "note": "清理后需要重新 playwright install"
+}

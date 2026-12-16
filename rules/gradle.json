@@ -1,0 +1,7 @@
+{
+  "id": "gradle",
+  "name": "Gradle 缓存",
+  "description": "Gradle 依赖与构建缓存",
+  "paths": ["~/.gradle/caches", "%USERPROFILE%/.gradle/caches"],
+  "note": "下次构建会重新下载依赖"
+}

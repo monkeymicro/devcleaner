@@ -1,0 +1,9 @@
+{
+  "id": "npm",
+  "name": "npm 缓存",
+  "description": "npm 的 _cacache 与下载缓存",
+  "query": { "command": ["npm", "config", "get", "cache"] },
+  "paths": ["%LOCALAPPDATA%/npm-cache", "~/.npm/_cacache"],
+  "clean": { "command": ["npm", "cache", "clean", "--force"] },
+  "note": "优先执行 npm cache clean --force"
+}

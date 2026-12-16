@@ -1,0 +1,9 @@
+{
+  "id": "pip",
+  "name": "pip 缓存",
+  "description": "pip 下载的 wheel 缓存",
+  "query": { "command": ["pip", "cache", "dir"] },
+  "paths": ["%LOCALAPPDATA%/pip/cache", "~/.cache/pip"],
+  "clean": { "command": ["pip", "cache", "purge"] },
+  "note": "优先执行 pip cache purge"
+}

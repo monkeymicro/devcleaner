@@ -1,0 +1,7 @@
+{
+  "id": "huggingface",
+  "name": "HuggingFace 模型缓存",
+  "description": "HuggingFace Hub 下载的模型与数据集缓存",
+  "paths": ["~/.cache/huggingface/hub", "%USERPROFILE%/.cache/huggingface/hub"],
+  "note": "体积通常较大，清理前请确认不再需要离线模型"
+}

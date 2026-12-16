@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>DevCleaner</vendor>
+  <vendor_url>https://github.com/devcleaner/devcleaner</vendor_url>
+  <action id="dev.devcleaner.helper">
+    <description>Run DevCleaner privileged cleanup plan</description>
+    <message>DevCleaner 需要管理员权限来执行系统级清理（清理旧内核 / apt 缓存等）</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/devcleaner/devcleaner_helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+</policyconfig>

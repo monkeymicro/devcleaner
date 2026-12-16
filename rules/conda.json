@@ -1,0 +1,8 @@
+{
+  "id": "conda",
+  "name": "Conda 包缓存",
+  "description": "conda pkgs 目录中的已下载包与解压缓存",
+  "paths": ["~/miniconda3/pkgs", "~/anaconda3/pkgs", "~/miniforge3/pkgs", "%LOCALAPPDATA%/conda/conda/pkgs", "~/.conda/pkgs"],
+  "clean": { "command": ["conda", "clean", "--all", "--yes"] },
+  "note": "优先执行 conda clean --all --yes"
+}

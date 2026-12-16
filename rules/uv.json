@@ -1,0 +1,9 @@
+{
+  "id": "uv",
+  "name": "uv 缓存",
+  "description": "uv 的 wheel 与源码构建缓存",
+  "query": { "command": ["uv", "cache", "dir"] },
+  "paths": ["%LOCALAPPDATA%/uv/cache", "~/.cache/uv"],
+  "clean": { "command": ["uv", "cache", "clean"] },
+  "note": "优先执行 uv cache clean"
+}

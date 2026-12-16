@@ -1,0 +1,22 @@
+# Packaging output
+/dist/
+/.tools/
+
+# Rust
+/core/target/
+**/*.rs.bk
+
+# Flutter / Dart
+/ui/.dart_tool/
+/ui/.flutter-plugins
+/ui/.flutter-plugins-dependencies
+/ui/build/
+/ui/windows/flutter/ephemeral/
+/ui/linux/flutter/ephemeral/
+/ui/.idea/
+*.iml
+
+# Editors / OS
+.vscode/
+.DS_Store
+Thumbs.db

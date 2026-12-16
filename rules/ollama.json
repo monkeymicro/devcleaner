@@ -1,0 +1,7 @@
+{
+  "id": "ollama",
+  "name": "Ollama 模型缓存",
+  "description": "Ollama 本地大模型权重",
+  "paths": ["~/.ollama/models", "%USERPROFILE%/.ollama/models"],
+  "note": "清理后已拉取的模型需要重新 ollama pull"
+}
