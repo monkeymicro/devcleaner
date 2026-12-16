@@ -1,7 +1,7 @@
 # DevCleaner
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-2f6f6b.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/devcleaner/devcleaner?display_name=tag&sort=semver)](https://github.com/devcleaner/devcleaner/releases)
+[![Release](https://img.shields.io/github/v/release/monkeymicro/devcleaner?display_name=tag&sort=semver)](https://github.com/monkeymicro/devcleaner/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2f6f6b.svg)](#)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2.svg)](#赞助与支持)
 
@@ -18,6 +18,11 @@
 
 DevCleaner 是 Apache-2.0 协议的免费开源项目，不弹窗催捐、不锁任何功能。如果它帮你省出了几十 GB 磁盘空间，欢迎通过以下方式支持后续开发（仓库顶部有 Sponsor 按钮）：
 
+应用内左下角「支持项目」弹窗提供可点击的 GitHub 图标按钮，点击会直接在浏览器打开仓库：
+
+![支持项目弹窗](docs/screenshots/04-support-dialog.png)
+
+
 - GitHub Sponsors / Ko-fi / Buy Me a Coffee（见 [`.github/FUNDING.yml`](.github/FUNDING.yml)）
 - 国内：爱发电 / 微信赞赏码页面（同上配置）
 - 零成本支持：点一个 Star、提交一条 15 行的 `rules/*.json` 规则 PR（见 [CONTRIBUTING.md](CONTRIBUTING.md)）
@@ -26,7 +31,7 @@ DevCleaner 是 Apache-2.0 协议的免费开源项目，不弹窗催捐、不锁
 
 ### 1. 下载与安装
 
-从 [Releases](https://github.com/devcleaner/devcleaner/releases) 选择对应平台产物（每个版本附带 `SHA256SUMS.txt` 供校验）：
+从 [Releases](https://github.com/monkeymicro/devcleaner/releases) 选择对应平台产物（每个版本附带 `SHA256SUMS.txt` 供校验）：
 
 | 平台 | 产物 | 使用方式 |
 | --- | --- | --- |

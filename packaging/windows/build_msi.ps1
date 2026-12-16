@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory = $true)][string]$ReleaseDir,
-  [string]$Version = "0.1.0",
+  [string]$Version = "0.1.1",
   [string]$OutDir = "dist",
   [string]$WixDir = ""
 )

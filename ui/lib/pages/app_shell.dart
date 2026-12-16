@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/native_engine.dart';
 import 'coming_soon_page.dart';
 import 'dev_cache_page.dart';
 import 'disk_guide_page.dart';
@@ -31,11 +32,17 @@ class _AppShellState extends State<AppShell> {
   /// Pages stay mounted in an IndexedStack so switching modules never drops
   /// in-flight scans, progress, or results.
   late final List<Widget> _pages;
+  String _versionLabel = '';
 
   @override
   void initState() {
     super.initState();
     _pages = _entries.map((e) => e.builder!(context)).toList(growable: false);
+    try {
+      _versionLabel = ' · v${NativeEngine.instance.version}';
+    } catch (_) {
+      _versionLabel = '';
+    }
   }
 
   static final List<_ModuleEntry> _entries = [
@@ -139,7 +146,7 @@ class _AppShellState extends State<AppShell> {
                                     .textTheme
                                     .titleMedium
                                     ?.copyWith(fontWeight: FontWeight.w700)),
-                            Text('开发者磁盘清理',
+                            Text('开发者磁盘清理$_versionLabel',
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context)
                                     .textTheme

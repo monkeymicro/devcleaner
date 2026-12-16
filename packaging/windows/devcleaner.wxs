@@ -4,7 +4,7 @@
      build_msi.ps1 (heat.exe) and compiled together with this file. -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <?ifndef AppVersion ?>
-    <?define AppVersion="0.1.0" ?>
+    <?define AppVersion="0.1.1" ?>
   <?endif?>
 
   <Product Id="*"
@@ -28,7 +28,7 @@
          (the working directory used by build_msi.ps1). -->
     <Icon Id="AppIcon.ico" SourceFile="packaging\icons\devcleaner.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
-    <Property Id="ARPHELPLINK" Value="https://github.com/devcleaner/devcleaner" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/monkeymicro/devcleaner" />
     <Property Id="ARPNOMODIFY" Value="1" />
 
     <Directory Id="TARGETDIR" Name="SourceDir">
