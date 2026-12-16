@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/disk_scope.dart';
 import '../core/native_engine.dart';
 import '../models/module_models.dart';
 import '../models/scan_models.dart';
@@ -40,6 +41,7 @@ class _DiskGuidePageState extends State<DiskGuidePage> {
         }
         _error = null;
       });
+      DiskScope.diskRoot.value = _selectedPath;
     } catch (e) {
       setState(() => _error = '读取磁盘信息失败：$e');
     }
@@ -119,7 +121,7 @@ class _DiskGuidePageState extends State<DiskGuidePage> {
                       scheme,
                       '①',
                       '查看磁盘占用',
-                      '上方卡片展示本机磁盘 / 分区的已用与可用空间，点击任意磁盘可查看详细信息。建议优先清理空间紧张的磁盘上的开发缓存与旧安装包。',
+                      '上方卡片展示本机磁盘 / 分区的已用与可用空间。点击任意磁盘将其设为当前扫描磁盘：开发包缓存、历史安装包、重复文件会只扫描该磁盘；卸载残留与编译链 / 驱动属于系统级检测，不受磁盘选择影响。',
                     ),
                     _guideCard(
                       scheme,
@@ -177,7 +179,10 @@ class _DiskGuidePageState extends State<DiskGuidePage> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => setState(() => _selectedPath = d.path),
+          onTap: () => setState(() {
+            _selectedPath = d.path;
+            DiskScope.diskRoot.value = d.path;
+          }),
           child: Card(
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(

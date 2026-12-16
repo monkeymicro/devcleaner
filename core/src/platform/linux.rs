@@ -61,6 +61,15 @@ pub fn is_system_protected_dir(path: &Path) -> bool {
     is_protected_path(&path.to_string_lossy())
 }
 
+/// Virtual filesystems and system directories skipped when walking a whole
+/// mount point for installers or duplicate files.
+pub fn is_scan_skip_dir(path: &Path) -> bool {
+    let s = path.to_string_lossy();
+    ["/proc", "/sys", "/dev", "/run", "/snap", "/lost+found"]
+        .iter()
+        .any(|p| s == *p || s.starts_with(&format!("{}/", p)))
+}
+
 pub fn default_installer_dirs() -> Vec<String> {
     let home = PathBuf::from(default_scan_root());
     vec![

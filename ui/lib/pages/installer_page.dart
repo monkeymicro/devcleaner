@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/disk_scope.dart';
 import '../core/engine_service.dart';
 import '../models/module_models.dart';
 import '../models/scan_models.dart';
@@ -15,8 +16,9 @@ class InstallerPage extends StatefulWidget {
 }
 
 class _InstallerPageState extends State<InstallerPage> {
-  late final EngineService _service;
+  late EngineService _service;
   StreamSubscription<Map<String, dynamic>>? _sub;
+  String? _scanRoot;
   bool _scanning = false;
   int _freedBytes = 0;
   bool _acting = false;
@@ -32,12 +34,41 @@ class _InstallerPageState extends State<InstallerPage> {
   @override
   void initState() {
     super.initState();
+    _attachService();
+    DiskScope.diskRoot.addListener(_onDiskChanged);
+  }
+
+  void _attachService() {
     _service = EngineService();
     _sub = _service.events.listen(_onEvent);
   }
 
+  void _onDiskChanged() {
+    if (!mounted) return;
+    final newRoot = DiskScope.diskRoot.value;
+    final stale = _scanRoot != null && _scanRoot != newRoot;
+    if (stale) {
+      _sub?.cancel();
+      _service.dispose();
+      _attachService();
+      setState(() {
+        _scanning = false;
+        _acting = false;
+        _items = const [];
+        _selected.clear();
+        _freedBytes = 0;
+        _error = null;
+        _scanRoot = newRoot;
+        _notice = '已切换磁盘到 ${newRoot ?? '默认位置'}，请重新扫描。';
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    DiskScope.diskRoot.removeListener(_onDiskChanged);
     _sub?.cancel();
     _service.dispose();
     super.dispose();
@@ -91,18 +122,23 @@ class _InstallerPageState extends State<InstallerPage> {
   }
 
   void _scan() {
+    final diskRoot = DiskScope.diskRoot.value;
     setState(() {
       _scanning = true;
       _acting = false;
       _error = null;
       _notice = null;
       _freedBytes = 0;
+      _scanRoot = diskRoot;
       _scannedFiles = 0;
       _current = '';
       _items = const [];
       _selected.clear();
     });
-    _service.start('installers', {'min_age_days': _minAgeDays});
+    _service.start('installers', {
+      'min_age_days': _minAgeDays,
+      if (diskRoot != null && diskRoot.isNotEmpty) 'dirs': [diskRoot],
+    });
   }
 
   void _trashSelected() {
@@ -128,8 +164,9 @@ class _InstallerPageState extends State<InstallerPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ModuleToolbar(
-            title: 'Downloads / Desktop 历史安装包',
-            subtitle: '匹配 .exe / .msi / .deb / .AppImage / .tar.gz 等后缀并校验文件魔数，默认只保留超过 $_minAgeDays 天未修改的文件。',
+            title: '历史安装包（递归扫描所选磁盘）',
+            subtitle: '扫描范围：${DiskScope.label}（在首页「磁盘选择」切换）。匹配 .exe / .msi / .deb / .AppImage / .tar.gz 等后缀并校验文件魔数，'
+                '默认只保留超过 $_minAgeDays 天未修改的文件，跳过 Windows / Program Files 等系统目录。',
             actions: [
               DropdownButton<int>(
                 value: _minAgeDays,

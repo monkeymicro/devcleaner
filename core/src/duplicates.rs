@@ -188,7 +188,7 @@ fn collect_candidates(
                 }
                 let Ok(ft) = entry.file_type() else { continue };
                 if ft.is_dir() {
-                    if !platform::is_protected_path(&path.to_string_lossy()) {
+                    if !platform::is_protected_path(&path.to_string_lossy()) && !platform::is_scan_skip_dir(&path) {
                         stack.push(path);
                     }
                     continue;

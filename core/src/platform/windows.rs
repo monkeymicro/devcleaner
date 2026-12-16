@@ -67,6 +67,28 @@ pub fn is_system_protected_dir(path: &Path) -> bool {
     is_protected_path(&path.to_string_lossy())
 }
 
+/// OS / program directories skipped when walking an entire drive for
+/// installers or duplicate files (avoids slow and noisy system trees).
+pub fn is_scan_skip_dir(path: &Path) -> bool {
+    let name = path.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    matches!(
+        name.as_str(),
+        "$recycle.bin"
+            | "system volume information"
+            | "windows"
+            | "program files"
+            | "program files (x86)"
+            | "programdata"
+            | "recovery"
+            | "perflogs"
+            | "config.msi"
+            | "$windows.~bt"
+            | "$windows.~ws"
+            | "msocache"
+            | "windowsapps"
+    ) || name.starts_with('$')
+}
+
 pub fn default_installer_dirs() -> Vec<String> {
     let Some(home) = env_path("USERPROFILE") else { return Vec::new() };
     vec![

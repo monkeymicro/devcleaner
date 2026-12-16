@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/disk_scope.dart';
 import '../core/engine_service.dart';
 import '../models/module_models.dart';
 import '../models/scan_models.dart';
@@ -15,8 +16,9 @@ class DuplicatesPage extends StatefulWidget {
 }
 
 class _DuplicatesPageState extends State<DuplicatesPage> {
-  late final EngineService _service;
+  late EngineService _service;
   StreamSubscription<Map<String, dynamic>>? _sub;
+  String? _scanRoot;
   bool _scanning = false;
   int _freedBytes = 0;
   bool _acting = false;
@@ -33,12 +35,42 @@ class _DuplicatesPageState extends State<DuplicatesPage> {
   @override
   void initState() {
     super.initState();
+    _attachService();
+    DiskScope.diskRoot.addListener(_onDiskChanged);
+  }
+
+  void _attachService() {
     _service = EngineService();
     _sub = _service.events.listen(_onEvent);
   }
 
+  void _onDiskChanged() {
+    if (!mounted) return;
+    final newRoot = DiskScope.diskRoot.value;
+    final stale = _scanRoot != null && _scanRoot != newRoot;
+    if (stale) {
+      _sub?.cancel();
+      _service.dispose();
+      _attachService();
+      setState(() {
+        _scanning = false;
+        _acting = false;
+        _groups = const [];
+        _summary = const {};
+        _selected.clear();
+        _freedBytes = 0;
+        _error = null;
+        _scanRoot = newRoot;
+        _notice = '已切换磁盘到 ${newRoot ?? '默认位置'}，请重新查重。';
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    DiskScope.diskRoot.removeListener(_onDiskChanged);
     _sub?.cancel();
     _service.dispose();
     super.dispose();
@@ -98,12 +130,14 @@ class _DuplicatesPageState extends State<DuplicatesPage> {
   }
 
   void _scan() {
+    final diskRoot = DiskScope.diskRoot.value;
     setState(() {
       _scanning = true;
       _acting = false;
       _error = null;
       _notice = null;
       _freedBytes = 0;
+      _scanRoot = diskRoot;
       _phase = '';
       _done = 0;
       _total = 0;
@@ -112,7 +146,9 @@ class _DuplicatesPageState extends State<DuplicatesPage> {
       _summary = const {};
       _selected.clear();
     });
-    _service.start('duplicates', const {});
+    _service.start('duplicates', {
+      if (diskRoot != null && diskRoot.isNotEmpty) 'dirs': [diskRoot],
+    });
   }
 
   void _trashSelected() {
@@ -147,7 +183,8 @@ class _DuplicatesPageState extends State<DuplicatesPage> {
         children: [
           ModuleToolbar(
             title: '三级漏斗 BLAKE3 跨目录查重',
-            subtitle: '默认扫描 文档 / 下载 / 图片 / 桌面 中的 doc(x) / xls(x) / ppt(x) / pdf / 常见图片；结果写入本地 SQLite 缓存，二次扫描直接命中。',
+            subtitle: '扫描范围：${DiskScope.label}（在首页「磁盘选择」切换，递归扫描整块磁盘，跳过 Windows / Program Files 等系统目录）。'
+                '查 doc(x) / xls(x) / ppt(x) / pdf / 常见图片；结果写入本地 SQLite 缓存，二次扫描直接命中。',
             actions: [
               if (_scanning)
                 FilledButton.tonalIcon(

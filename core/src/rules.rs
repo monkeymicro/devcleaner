@@ -157,6 +157,49 @@ pub fn home_dir() -> PathBuf {
     crate::platform::default_scan_root().into()
 }
 
+#[cfg(windows)]
+fn normalize_scope(s: &str) -> String {
+    let mut t = s.replace('/', "\\").to_ascii_lowercase();
+    while t.len() > 3 && t.ends_with('\\') {
+        t.pop();
+    }
+    t
+}
+
+#[cfg(not(windows))]
+fn normalize_scope(s: &str) -> String {
+    let mut t = s.to_string();
+    while t.len() > 1 && t.ends_with('/') {
+        t.pop();
+    }
+    t
+}
+
+/// True when `path` lies on the selected disk / mount point. `None` means no
+/// disk restriction (all paths in scope).
+pub fn path_in_scope(path: &Path, disk_root: Option<&str>) -> bool {
+    let Some(root) = disk_root.map(|r| r.trim()).filter(|r| !r.is_empty()) else {
+        return true;
+    };
+    let r = normalize_scope(root);
+    let p = normalize_scope(&path.to_string_lossy());
+    if r.is_empty() || r == "/" {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        if r.len() == 3 && r.ends_with('\\') {
+            // Drive root like "d:\": every path on that drive matches.
+            return p.starts_with(&r);
+        }
+        p == r || p.starts_with(&format!("{}\\", r))
+    }
+    #[cfg(not(windows))]
+    {
+        p == r || p.starts_with(&format!("{}/", r))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

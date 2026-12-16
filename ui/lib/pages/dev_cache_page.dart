@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/disk_scope.dart';
 import '../core/engine_service.dart';
 import '../core/native_engine.dart';
 import '../models/module_models.dart';
@@ -16,8 +17,9 @@ class DevCachePage extends StatefulWidget {
 }
 
 class _DevCachePageState extends State<DevCachePage> {
-  late final EngineService _service;
+  late EngineService _service;
   StreamSubscription<Map<String, dynamic>>? _sub;
+  String? _scanRoot;
   bool _scanning = false;
   int _freedBytes = 0;
   bool _acting = false;
@@ -33,12 +35,41 @@ class _DevCachePageState extends State<DevCachePage> {
   @override
   void initState() {
     super.initState();
+    _attachService();
+    DiskScope.diskRoot.addListener(_onDiskChanged);
+  }
+
+  void _attachService() {
     _service = EngineService();
     _sub = _service.events.listen(_onEvent);
   }
 
+  void _onDiskChanged() {
+    if (!mounted) return;
+    final newRoot = DiskScope.diskRoot.value;
+    final stale = _scanRoot != null && _scanRoot != newRoot;
+    if (stale) {
+      _sub?.cancel();
+      _service.dispose();
+      _attachService();
+      setState(() {
+        _scanning = false;
+        _acting = false;
+        _items = const [];
+        _selected.clear();
+        _freedBytes = 0;
+        _error = null;
+        _scanRoot = newRoot;
+        _notice = '已切换磁盘到 ${newRoot ?? '默认位置'}，请重新扫描。';
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    DiskScope.diskRoot.removeListener(_onDiskChanged);
     _sub?.cancel();
     _service.dispose();
     super.dispose();
@@ -102,12 +133,14 @@ class _DevCachePageState extends State<DevCachePage> {
       setState(() => _error = '未找到 rules/ 规则目录，可通过环境变量 DEVCLEANER_RULES_DIR 指定');
       return;
     }
+    final diskRoot = DiskScope.diskRoot.value;
     setState(() {
       _scanning = true;
       _acting = false;
       _error = null;
       _notice = null;
       _freedBytes = 0;
+      _scanRoot = diskRoot;
       _done = 0;
       _total = 0;
       _bytes = 0;
@@ -115,7 +148,10 @@ class _DevCachePageState extends State<DevCachePage> {
       _items = const [];
       _selected.clear();
     });
-    _service.start('dev_cache', {'rules_dir': rulesDir});
+    _service.start('dev_cache', {
+      'rules_dir': rulesDir,
+      if (diskRoot != null && diskRoot.isNotEmpty) 'disk_root': diskRoot,
+    });
   }
 
   void _trashSelected() {
@@ -155,7 +191,8 @@ class _DevCachePageState extends State<DevCachePage> {
         children: [
           ModuleToolbar(
             title: '外部 JSON 规则驱动（rules/*.json）',
-            subtitle: '优先执行工具原生命令定位与清理；命令缺失时回退到默认路径扫描。',
+            subtitle: '扫描范围：${DiskScope.label}（在首页「磁盘选择」切换）。优先执行工具原生命令定位与清理；'
+                '缓存位于其他磁盘时不会计入当前结果。',
             actions: [
               if (_scanning)
                 FilledButton.tonalIcon(
@@ -264,6 +301,7 @@ class _DevCachePageState extends State<DevCachePage> {
     final sourceLabel = switch (item.source) {
       'command' => '原生命令查询',
       'fallback' => '默认路径',
+      'other_disk' => '在其他磁盘',
       _ => '未找到',
     };
     return Card(
@@ -314,7 +352,9 @@ class _DevCachePageState extends State<DevCachePage> {
                   ],
                   const SizedBox(height: 4),
                   Text(
-                    item.path ?? '未在默认路径或原生命令输出中找到该缓存',
+                    item.source == 'other_disk' && item.path != null
+                        ? '位于其他磁盘（不计入当前扫描）：${item.path}'
+                        : (item.path ?? '未在默认路径或原生命令输出中找到该缓存'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant, fontFamily: 'Consolas'),

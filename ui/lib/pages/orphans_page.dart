@@ -131,7 +131,8 @@ class _OrphansPageState extends State<OrphansPage> {
         children: [
           ModuleToolbar(
             title: '卸载残留（疑似）',
-            subtitle: '先采集已安装软件白名单，再扫描 AppData / ProgramData（Linux 为 ~/.config、~/.local/share）；未命中白名单、无关联运行进程且超过 30 天无写入的目录标记为疑似残留。',
+            subtitle: '系统级检测（固定扫描用户配置目录，不受首页磁盘选择影响）：先采集已安装软件白名单，再扫描 AppData / ProgramData'
+                '（Linux 为 ~/.config、~/.local/share）；未命中白名单、无关联运行进程且超过 30 天无写入的目录标记为疑似残留。',
             actions: [
               if (_scanning)
                 FilledButton.tonalIcon(

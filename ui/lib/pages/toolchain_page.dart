@@ -159,7 +159,8 @@ class _ToolchainPageState extends State<ToolchainPage> {
         children: [
           ModuleToolbar(
             title: '多版本编译链与驱动',
-            subtitle: '按系列聚合版本：Windows 解析 pnputil 驱动、vswhere/MSVC、Windows SDK、CUDA、rustup；Linux 检查旧内核、/usr/local/cuda-*、gcc/clang 与 rustup。只标记“同系列存在更新版本”的旧版，不做强制静默删除。',
+            subtitle: '系统级检测（不受首页磁盘选择影响）：按系列聚合版本——Windows 解析 pnputil 驱动、vswhere/MSVC、Windows SDK、CUDA、rustup；'
+                'Linux 检查旧内核、/usr/local/cuda-*、gcc/clang 与 rustup。只标记“同系列存在更新版本”的旧版，不做强制静默删除。',
             actions: [
               if (_acting)
                 FilledButton.tonalIcon(

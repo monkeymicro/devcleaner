@@ -49,6 +49,45 @@ void main() {
     }
   });
 
+  test('dev_cache disk_root restricts results to the selected disk', () async {
+    final root = await Directory.systemTemp.createTemp('devcleaner_dc_scope_');
+    try {
+      final disk = Directory('${root.path}/disk_d')..createSync();
+      final other = Directory('${root.path}/disk_c')..createSync();
+      final onD = Directory('${disk.path}/cache_on_d')..createSync();
+      final onC = Directory('${other.path}/cache_on_c')..createSync();
+      File('${onD.path}/a.bin').writeAsBytesSync(List.filled(64, 1));
+      File('${onC.path}/b.bin').writeAsBytesSync(List.filled(128, 2));
+      final rulesDir = Directory('${root.path}/rules')..createSync();
+      File('${rulesDir.path}/on_d.json').writeAsStringSync(jsonEncode({
+        'id': 'on_d',
+        'name': 'D cache',
+        'paths': [onD.path],
+      }));
+      File('${rulesDir.path}/on_c.json').writeAsStringSync(jsonEncode({
+        'id': 'on_c',
+        'name': 'C cache',
+        'paths': [onC.path],
+      }));
+
+      final result = await runTask('dev_cache', {
+        'rules_dir': rulesDir.path,
+        'disk_root': disk.path,
+      });
+      final items = (result['items'] as List<dynamic>).whereType<Map<String, dynamic>>().toList();
+      final itemD = items.firstWhere((i) => i['id'] == 'on_d');
+      final itemC = items.firstWhere((i) => i['id'] == 'on_c');
+      expect(itemD['exists'], true);
+      expect(itemD['bytes'], 64);
+      expect(itemC['exists'], false);
+      expect(itemC['source'], 'other_disk');
+      expect(itemC['bytes'], 0);
+      expect(result['total_bytes'], 64);
+    } finally {
+      await root.delete(recursive: true);
+    }
+  });
+
   test('installers task filters by magic and age', () async {
     final root = await Directory.systemTemp.createTemp('devcleaner_inst_e2e_');
     try {
